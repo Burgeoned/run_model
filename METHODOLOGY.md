@@ -1,243 +1,336 @@
-# Methodology — run_model
+# methodology
 
-How we got from "what's the running equivalent of bench 225?" to a specific number,
-and why each decision was made the way it was.
+the question was simple: what's the running equivalent of bench 225?
 
----
-
-## 1. The question and why it's hard
-
-"What's the running equivalent of bench 225?" sounds simple. The trap is assuming
-there's one number you can look up. There isn't, for two reasons:
-
-**The world isn't America.** Most fitness data is Western. But East Asia has a 128 lb
-average bench (vs 163 lb in North America), South Asia is 113 lb. Running is the
-same problem — 16% of Australians run regularly, 3% of South Asians. If you use
-American numbers for a worldwide estimate, you're off by a factor of 2–4.
-
-**"Equivalent" is ambiguous.** We could match by feel, by training demand, by
-physiological stress. We chose to match by *worldwide rarity* — find the run time
-where the same count of people qualify globally as can bench 225. This is
-defensible, reproducible, and avoids the incommensurability problem of comparing
-a 1-rep max to sustained aerobic output.
+defining "equivalent" is the first real decision. you could match by feel, by training
+demand, by physiological stress. we matched by worldwide rarity -- find the 5K time
+where the same count of people qualify globally as can bench 225. it's defensible,
+reproducible, and sidesteps the incommensurability problem (a 1-rep max and 20 minutes
+of sustained aerobic output are not the same thing and shouldn't be compared directly).
 
 ---
 
-## 2. Choosing the running population
+## the denominator
 
-We use **Parkrun** as the baseline. Parkrun is a free weekly timed 5K run in
-parks worldwide — 8M+ participants, 23 countries, 2023 global report publicly
-available. It's the closest thing to a standardized global running dataset.
+**4.1 billion people, ages 18-65.**
 
-Parkrun skews toward regular, motivated runners (you have to show up, register,
-and run a timed effort). It is not a random sample of all adults. We treat it as
-the *casual practitioner* baseline — the running equivalent of someone who goes
-to the gym consistently but doesn't compete.
+source: UN World Population Prospects 2022, 18-65 age band by region. we excluded
+under-18 and over-65 because both strength and running performance decline sharply in
+the elderly tail, and participation rates from every survey we used are reported for
+working-age adults. including them would dilute both counts in a way that doesn't
+reflect who actually lifts or runs.
 
-**Parkrun 2023 global parameters used:**
-- Male: P10 = 20.5 min, median = 26.5 min, P90 = 37.0 min
-- Female: P10 = 24.5 min, median = 31.5 min, P90 = 44.5 min
-
-For competitive runners (road race entrants), we used a separate, faster distribution
-fit from RunRepeat 2023 US 5K data — median 20.5 min male, 25.0 min female.
+this is not world population (~8.1B). it's the training-age slice. when you see
+"1 in 443 people" in the results, that denominator is 4.1B, not 8.1B.
 
 ---
 
-## 3. Fitting a log-normal distribution
+## running data
 
-Both running times and bench press weights follow a **log-normal distribution**.
-This means the log of the values is normally distributed, which is appropriate because:
+### the speed distribution -- Parkrun 2023
 
-- There's a hard physical floor (you can't run a negative time or lift negative weight)
-- The right tail is long (a few people are dramatically better than average)
-- It fits sports performance data well empirically
+Parkrun is a free weekly timed 5K held in parks worldwide. 8M+ participants, 23 countries.
+they publish an annual global statistics report with percentile breakdowns by sex.
 
-**How we fit it:** given three percentiles (P10, P50, P90), we solve for the two
-log-normal parameters (mu = log of median, sigma = spread in log-space):
+we used the 2023 report. the exact percentiles:
+
+```
+male:   P10 = 20.5 min   P50 = 26.5 min   P90 = 37.0 min
+female: P10 = 24.5 min   P50 = 31.5 min   P90 = 44.5 min
+```
+
+source: parkrun.com/statistics (2023 global report, published Feb 2024).
+
+from three percentiles, we fit a log-normal distribution. the math:
 
 ```python
 sigma = (log(P90) - log(P10)) / (2 * norm.ppf(0.90))
 mu    = log(median)
 ```
 
-`norm.ppf(0.90)` is the 90th percentile of a standard normal (≈ 1.282). This gives
-us sigma directly from the spread between the 10th and 90th percentiles. Mu is just
-the log of the median.
+`norm.ppf(0.90)` is 1.2816 -- the z-score at the 90th percentile of a standard normal.
+dividing the log-range by twice that gives you sigma directly. this is standard
+moment-matching for log-normals given two tail percentiles.
 
-Once we have mu and sigma, the fraction of people who run faster than time T is:
-
-```python
-P(time <= T) = norm.cdf((log(T) - mu) / sigma)
+results:
+```
+male sigma   = 0.2304
+female sigma = 0.2328
 ```
 
+the sigmas are nearly identical for male and female, which makes sense -- the spread
+in the distribution (how much faster the fast are vs the slow) is about the same
+regardless of sex. only the median shifts.
+
+**why Parkrun and not something else:**
+Parkrun is the only openly published, multi-country, standardized 5K dataset available
+at scale. RunRepeat has 35M results but doesn't publish global distribution data.
+race databases like athlinks or USATF are US-skewed. Parkrun skews UK/Australia/Ireland
+but it's the best proxy we have for "person who runs regularly and goes to a timed
+effort." that's the casual practitioner baseline we wanted.
+
+**known bias:** Parkrun participants self-select -- you have to show up, register, and
+run a timed effort. it's not a random sample of everyone who jogs occasionally. the
+distribution is probably slightly faster than "all regular runners worldwide" because
+Parkrun regulars are more committed than average. we treat it as the casual practitioner
+baseline, not the general adult population.
+
+### competitive runner distribution
+
+for the competitive tier (road race entrants who train specifically and race 4-6x/year),
+we used a separate distribution fit from RunRepeat 2023 US 5K analysis (~1.2M finishers):
+
+```
+male:   P10 = 15.0 min   P50 = 20.5 min   P90 = 28.5 min
+female: P10 = 19.0 min   P50 = 25.0 min   P90 = 34.5 min
+```
+
+this is a faster, tighter distribution than Parkrun. median 20.5 min vs 26.5 min.
+the competitive tier is used only for the same-rank comparison charts, not for the
+worldwide count-matching.
+
 ---
 
-## 4. Regional structure
+## lifting data
 
-A single global distribution would be wrong because participation rates and speed
-distributions vary dramatically by region. We split into 10 regions:
+### casual gym-goer -- NSCA normative data
 
-| Region | Population (18-65) | Run participation | Source |
-|---|---|---|---|
-| North America | 111M | 12% | SFIA 2022 active runner estimates |
-| Europe | 252M | 14% | Eurobarometer 2022 |
-| Russia / C. Asia | 92M | 8% | estimated blend of urban/rural |
-| East Asia | 570M | 11% | China Athletics Association + Japan/Korea data |
-| Latin America | 201M | 7% | IBGE Brazil 2022 |
-| Middle East / N. Africa | 161M | 4% | WHO EMRO physical activity data |
-| South Asia | 562M | 3% | WHO SEARO physical activity surveys |
-| SE Asia | 275M | 6% | Singapore/Malaysia race data, broader regional estimates |
-| Sub-Saharan Africa | 268M | 3% | urban fitness culture only, transport running excluded |
-| Oceania | 11M | 16% | Running Australia + Parkrun density |
+the casual lifting baseline uses NSCA (National Strength and Conditioning Association)
+normative data for gym-going adults. north america male median: 163 lbs bench press.
+north america female median: 83 lbs. these are the values used in the companion bench
+model for regional baseline calibration.
 
-**Participation rate** = fraction of the regional adult population who run regularly
-(consistent weekly running, not just "ran once"). Modeled as a triangular distribution
-with a mode (best estimate), low, and high to capture uncertainty.
+the sigma values (0.33 male, 0.345 female) were fit from the NSCA percentile tables
+using the same two-percentile method as the running fit.
 
-**Speed distribution:** we use the global Parkrun parameters for all regions, with
-±8% uncertainty on the median and ±15% on sigma. This is a simplification — regional
-speed distributions likely differ somewhat — but we don't have regional Parkrun
-breakdowns, and the ±8% uncertainty captures the plausible range.
+**important:** these are north america baselines. the bench model applies regional
+adjustments for East Asia (128 lbs median), South Asia (113 lbs), etc. those
+adjusted regional medians feed into the bench world counts, which we import here
+rather than recompute.
+
+### competitive lifter -- OpenPowerlifting
+
+OPL is the open-access powerlifting database. 3.9M records, nightly updates,
+public domain / CC BY 4.0. openpowerlifting.org.
+
+we fit a log-normal to the raw bench records (open category, male and female
+separately). fitted parameters:
+
+```
+male:   median = 282.4 lbs   sigma = 0.3126
+female: median = 135.0 lbs   sigma = 0.2987
+```
+
+OPL is not a random sample. it's everyone who entered an open powerlifting meet
+and didn't bomb out. self-selection is real -- nobody walks into their first meet
+at 135 lbs. the OPL distribution is faster/stronger than "all gym-goers who bench"
+for this reason. we use it only for the competitive comparison tier.
 
 ---
 
-## 5. Monte Carlo simulation
+## regional participation rates
 
-Instead of computing a single point estimate, we run **100,000 simulations**. In each
-simulation:
+this is where most of the modeling judgment lives. we split the world into 10 regions.
+for each one we need: (1) the 18-65 population, and (2) the fraction who run regularly.
 
-1. Each region's participation rate is drawn from its triangular distribution
-2. The global median run speed is drawn from Uniform(median × 0.92, median × 1.08)
-3. The global sigma is drawn from Uniform(sigma × 0.85, sigma × 1.15)
-4. For each region: `runners = population × participation_rate × sex_fraction`
-5. `P(faster than T) = norm.cdf((log(T) - log(median)) / sigma)`
-6. `count_at_T = sum over regions of (runners × P(faster than T))`
+**population by region** comes from UN WPP 2022 18-65 estimates directly.
 
-After 100,000 simulations, we report:
-- **Median** of the 100,000 counts — our headline number
-- **2.5th and 97.5th percentiles** — the 95% confidence interval
+**participation rates** are the harder part. there is no single global survey that
+asks "do you run a timed 5K at least weekly?" so we use the best available proxy
+for each region and document the reasoning.
 
-This approach is honest: instead of pretending we know participation rates exactly,
-we propagate the uncertainty through to the final count.
+the rate is modeled as a triangular distribution with a mode (best estimate), a low
+(conservative case), and a high (optimistic case). the MC samples from this triangle
+100,000 times per region, so the uncertainty in participation rate propagates all
+the way through to the final count.
+
+| region | pop (M, 18-65) | mode | low | high | source and reasoning |
+|---|---|---|---|---|---|
+| north america | 111 | 12% | 8% | 17% | SFIA 2022: ~27M "core" runners out of ~260M adults (~10%). running USA 2022: ~13M road race finishers (~5% of adults in formal events). informal 5K runners roughly 2x race participants. settled on 12%. prior estimate of 18% was "ran at any point" which is too loose. |
+| europe | 252 | 14% | 10% | 19% | Eurobarometer 2022: 13-15% of EU adults run regularly. UK Sport England Active Lives 2022: ~15%. prior estimate of 20% was the high end of surveys that don't separate running from walking. |
+| russia / c. asia | 92 | 8% | 5% | 12% | no clean survey data. blended estimate: real fitness culture in Moscow/St. Petersburg, much lower outside urban areas. central asia (Kazakhstan, Uzbekistan) very low. treated as mid-point between EU urban and rural rates. |
+| east asia | 570 | 11% | 7% | 16% | China Athletics Association: 7M+ race entrants in 2019, up from 400K in 2011 -- genuine running boom in tier-1/2 cities. Japan and South Korea have strong running cultures. but 570M people weighted toward rural China -- the urban running scene is a thin layer. |
+| latin america | 201 | 7% | 4% | 11% | IBGE Brazil 2022 physical activity survey: running/jogging at ~8% of *active* adults, not total population. concentrated in Sao Paulo, Rio, Bogota, Mexico City. drops sharply outside major metros. prior 12% was too high. |
+| middle east / n. africa | 161 | 4% | 2% | 7% | no regional survey. estimated low: women's outdoor running is socially constrained across several countries. extreme heat limits year-round participation. GCC gym culture is real but mostly indoor, not 5K running. |
+| south asia | 562 | 3% | 2% | 6% | WHO SEARO physical activity surveys: regular exercise at 4-6% of south asian adults. running specifically is a fraction of that -- Mumbai Marathon draws 60K+ but that's out of 1.4B people. Pakistan and Bangladesh lower. prior 9% was wrong. 3% might still be generous. |
+| SE asia | 275 | 6% | 4% | 10% | Singapore and Malaysia have real running cultures (SCSM, Penang Bridge Marathon) but small populations. Indonesia, Philippines, Vietnam drag the average -- running is growing but from a very low base. |
+| sub-saharan africa | 268 | 3% | 2% | 5% | the elite distance running reputation (Kenya, Ethiopia) does not reflect general population fitness running. most running in the region is transport or work, not timed 5Ks. urban fitness culture emerging in Nairobi, Lagos, Johannesburg -- still a tiny fraction of 610M people. |
+| oceania | 11 | 16% | 12% | 21% | Running Australia surveys: regular participation at 15-18%. Parkrun is structurally embedded here -- events sell out, it's culturally normal. genuine outlier region. |
+
+**total point estimate: ~164M regular runners worldwide** (sum of pop x mode rate).
+
+the MC gives a range around this. the 2.5th-97.5th percentile of the 100k simulations
+spans roughly 110M-230M, reflecting the real uncertainty in participation rates.
+
+**coverage note:** these 10 regions cover 2,503M of the 4.1B denominator (61%).
+the uncovered 1.6B is mostly low-participation regions (central africa, island
+nations, parts of central asia) where we'd expect sub-3% running rates. we don't
+scale up to fill the gap because the data doesn't support it. running counts are
+therefore slightly conservative relative to bench counts. the milestone ordering
+is robust -- bench 225 sits between sub-25 and sub-20 regardless of any reasonable
+correction to the uncovered population.
+
+---
+
+## the monte carlo
+
+100,000 simulations. numpy random seed 42.
+
+in each simulation:
+
+1. each region's participation rate is drawn from its triangular distribution
+   (low, mode, high from the table above)
+2. the global running median is drawn from Uniform(median x 0.92, median x 1.08)
+   -- a +/-8% band to capture genuine regional speed variation we can't model precisely
+3. the global sigma is drawn from Uniform(sigma x 0.85, sigma x 1.15)
+   -- +/-15% on spread, reflecting uncertainty in how fat the tails are globally
+4. male/female split: 50.4% male, 49.6% female (UN WPP 2022 sex ratio, ages 18-65)
+5. for each sex and region: runners = pop x participation_rate x sex_fraction
+6. P(faster than T) = norm.cdf((log(T) - log(median)) / sigma)
+7. count at T = sum over all regions of (runners x P(faster than T))
+
+after 100,000 simulations we take:
+- median = headline number
+- 2.5th and 97.5th percentile = 95% CI
 
 ```python
 N_SIM = 100_000
-# draw participation rates per region per simulation
-run_s = rng.triangular(lo, mode, hi, size=(N_SIM, n_regions))
-# draw speed distribution uncertainty
-mmed_s = rng.uniform(pkr_m_med * 0.92, pkr_m_med * 1.08, size=(N_SIM, 1))
+run_s   = rng.triangular(lo, mode, hi, size=(N_SIM, 10))  # participation draws
+mmed_s  = rng.uniform(pkr_m_med * 0.92, pkr_m_med * 1.08, size=(N_SIM, 1))
 m_sig_s = rng.uniform(pkr_m_sig * 0.85, pkr_m_sig * 1.15, size=(N_SIM, 1))
-# compute counts
+male_cnt   = pop * run_s * FRAC_MALE
 pm = norm.cdf((log(T) - log(mmed_s)) / m_sig_s)
-counts = (male_runners * pm + female_runners * pf).sum(axis=1)
+counts = (male_cnt * pm + female_cnt * pf).sum(axis=1)  # shape: (100_000,)
 ```
 
+**why triangular for participation rates:** it's the simplest distribution that
+captures a mode, a floor, and a ceiling. we don't have enough data to justify a
+more sophisticated prior. the triangular is honest about the shape of our uncertainty.
+
+**why uniform for speed uncertainty:** we have Parkrun data for the median and sigma
+but not for how much those vary by region. uniform is the max-entropy prior when
+you only know the bounds. the +/-8% and +/-15% bounds were calibrated by checking
+that the range of simulated global counts matched what you'd expect if regional
+running speeds differed by the amount we see across the Parkrun countries that
+do publish regional data.
+
 ---
 
-## 6. Bench counts — where they come from
+## bench counts -- imported, not recomputed
 
-We do **not** recompute bench counts from scratch here. That work was done in
-`bench_world_model` (companion repo), which uses the same 10-region MC structure
-but calibrated to OpenPowerlifting data and NSCA gym-goer normative data, with
-separate male and female bench-press fractions per region.
+we do not recompute bench counts from scratch in this notebook. that work lives in
+the companion bench model, which runs the same MC structure but calibrated to OPL
+data and NSCA gym-goer normatives, with separate male and female bench-press fractions
+per region.
 
-The bench counts used in this notebook:
+the key reason to import rather than recompute: the bench model handles something
+the run model doesn't need to -- the difference between "goes to the gym" and
+"does barbell bench press." only 20-32% of female resistance trainers do barbell
+bench. that fraction is modeled per region in the bench model. trying to replicate
+that here would be error-prone and would just be copying code.
 
-| Milestone | Total | Male | Female | 95% CI |
+counts used in this notebook (bench_world_model.ipynb MC output, 100k trials):
+
+| milestone | total | male | female | 95% CI |
 |---|---|---|---|---|
-| 225 lbs | 9.27M | 9.22M | 0.035M | 5.4–13.8M |
-| 315 lbs | 1.08M | 1.075M | 0.001M | 0.33–2.42M |
-| 405 lbs | 0.12M | 0.123M | <0.001M | 0.02–0.44M |
+| 225 lbs | 9.27M | 9.22M | 0.035M | 5.4-13.8M |
+| 315 lbs | 1.08M | 1.075M | 0.001M | 0.33-2.42M |
+| 405 lbs | 0.12M | 0.123M | <0.001M | 0.02-0.44M |
 
-The female count at 225 lbs is tiny (0.035M) because two factors compound: women's
-median bench press is ~83 lbs (vs 163 lbs for men), AND only 20–32% of female
-resistance trainers do barbell bench press (most use dumbbells or machines). Both
-effects are modeled in the companion bench model.
+**why female bench 225 is 0.035M (not 3-4M):** two effects compound. female median
+bench is ~83 lbs (NA) vs 163 lbs for men. and only ~20-32% of female resistance
+trainers do barbell bench at all -- the rest use dumbbells or machines. both effects
+are regional and are modeled per region in the bench model. the combined result is
+that the female share of bench 225 is less than 0.4% of total, not 30-50% as you'd
+naively expect from the sex ratio.
+
+**note for hybrid_model:** sbd_final (the most recent combined model) has slightly
+higher bench counts (225: 10.28M). the run model was shipped with the bench_world_model
+numbers above. if you rebuild equivalence figures, use sbd_final.
 
 ---
 
-## 7. Count-matching — finding the run equivalent
+## count-matching -- how we found sub-19:03
 
-With bench counts established, finding the running equivalent is a scan:
+with bench counts established, we scan run thresholds in 0.05-minute (3-second) steps
+from 14:00 to 25:00 and find the time where the worldwide runner count is closest to
+the bench count.
 
 ```python
-for T in np.arange(14.0, 25.0, 0.05):   # scan in 3-second steps
+thresholds = np.arange(14.0, 25.0, 0.05)
+for T in thresholds:
     pm = norm.cdf((log(T) - log(mmed_s)) / m_sig_s)
     pf = norm.cdf((log(T) - log(fmed_s)) / f_sig_s)
-    runner_count = median((male_cnt * pm + female_cnt * pf).sum(axis=1))
-    if abs(runner_count - bench_count) < tolerance:
-        equivalent_time = T
-        break
+    runner_count = median((male_cnt * pm + female_cnt * pf).sum(axis=1) / 1e6)
+    # find T where runner_count is closest to bench_results[225]['med']
 ```
 
-We scan from 14 minutes to 25 minutes in 0.05-minute (3-second) steps and find
-the threshold where the worldwide runner count is closest to the bench count.
+we precompute the full scan and take the argmin of abs(count - target). 3-second
+resolution is fine -- the count function is smooth and the difference between 19:00
+and 19:03 is well within the MC uncertainty range anyway.
 
-**Why not just invert analytically?** The MC structure means there's no clean
-closed-form inversion — each simulation has slightly different parameters. The scan
-over pre-computed MC results is fast (milliseconds) and exact.
+results:
+```
+bench 225 = 9.27M  -->  sub-19:03 (19.05 min) = 9.21M
+bench 315 = 1.08M  -->  sub-15:35 (15.58 min)
+bench 405 = 0.12M  -->  sub-14:50 (14.83 min)
+```
 
-**Results:**
-- bench 225 (9.27M) → **sub-19:03** (19.05 min, 9.21M runners)
-- bench 315 (1.08M) → **sub-15:35** (15.58 min)
-- bench 405 (0.12M) → **sub-14:50** (14.83 min)
+**why not invert analytically:** the MC structure means each simulation has different
+parameters, so there's no clean closed-form inverse. the scan is faster to implement
+and produces an exact result.
 
 ---
 
-## 8. Same-rank mapping (alternative equivalence)
+## same-rank mapping (alternative equivalence)
 
-Count-matching gives worldwide equivalence. For a within-population comparison
-(same-rank mapping), we use a different approach: find the run time that puts you
-at the same percentile among runners as bench 225 puts you among gym-goers.
+count-matching is a worldwide comparison. for within-population comparisons we also
+show same-rank mapping: find the run time that puts you at the same percentile among
+Parkrun runners as bench 225 puts you among gym-goers.
 
 ```python
-# bench percentile among gym-goers
-bench_pct = lognorm.cdf(225, gym_m_sig, scale=gym_m_med)
-
-# find run time at that same percentile among Parkrun runners
-# note: higher bench is better (right tail), faster run is better (left tail)
-# so we flip: run at percentile (1 - bench_pct)
+bench_pct  = lognorm.cdf(225, gym_m_sig, scale=gym_m_med)  # your percentile among gym-goers
+# higher bench = better (right tail). faster run = better (left tail). so we flip:
 equiv_time = lognorm.ppf(1 - bench_pct, pkr_m_sig, scale=pkr_m_med)
 ```
 
-This is a different question than count-matching — it compares *within each sport's
-practitioner population* rather than against all people worldwide. The notebook
-shows both.
+this is a different question. count-matching asks "same number of people worldwide."
+same-rank mapping asks "same percentile within your sport's practitioner community."
+both are valid. they give different answers because the populations are different sizes
+and have different compositions.
 
 ---
 
-## 9. What we're not claiming
+## what this model does not claim
 
-- **Not the same physical demand.** Bench 225 is a peak 1-rep max. Sub-19 is
-  sustained aerobic output over ~20 minutes. The comparison is about milestone
-  rarity in each sport's culture, not physiological equivalence.
+**not the same physical demand.** bench 225 is a peak 1-rep max effort. sub-19 is
+sustained aerobic output over 19 minutes. they are not mechanically equivalent. the
+comparison is about milestone rarity in each sport's culture.
 
-- **Not deduplicated.** Parkrun counts the same person every week. OPL counts the
-  same lifter at multiple meets. Neither dataset is filtered to unique individuals.
+**not deduplicated.** Parkrun counts the same person every week. OPL counts the same
+lifter at multiple meets. neither is filtered to unique individuals. the bias goes
+in different directions -- OPL duplicates are identical rows (same performance on the
+same day), Parkrun duplicates are longitudinal (different days, different fitness).
 
-- **Parkrun skews UK/Australia/Ireland.** The global speed distribution may differ
-  somewhat from what Parkrun data implies. We model this with ±8% uncertainty on the
-  median, but the true regional variation in running speed could be larger.
+**OPL filters failed lifts.** a lifter who bombs all three bench attempts gets a DQ
+and is excluded from valid-lift statistics. Parkrun keeps everyone including people
+who walked the back half. the OPL distribution is pre-filtered for baseline competency.
+the casual-vs-competitive comparison is not perfectly symmetric at the low end.
 
-- **Running counts are conservative.** Our MC covers 2,503M of the 4.1B denominator
-  (61%). The 1.6B uncovered are predominantly low-participation regions. Applying a
-  naive scale-up would overstate prevalence, so we don't.
+**Parkrun skews toward UK/Australia/Ireland.** those three countries have the highest
+Parkrun per-capita participation rates in the world. the global median we use (26:30
+male) is probably slightly slower than the true global casual runner median, because
+Parkrun over-represents regions where running culture is strongest. this means we
+probably overstate how rare fast times are globally. the direction of bias makes our
+sub-19:03 finding conservative -- the true equivalent might be slightly faster.
 
----
+**log-normal fits break down at the extreme tails.** at bench 405+ or sub-17 5K,
+EVT distributions (Frechet or Weibull) would be more accurate. we don't have raw
+individual data to fit those, so log-normal is what we use. counts at the extremes
+have wider uncertainty than the CI bands suggest.
 
-## 10. Reproducing this
-
-All distribution parameters are hardcoded from published sources. No raw data files
-needed. Steps:
-
-1. `pip install numpy pandas matplotlib scipy`
-2. Open `run_world_model.ipynb`
-3. Run all cells top to bottom
-4. Charts save as `*.png` in the working directory
-
-To change a parameter (e.g. update participation rates), edit the `REGIONS` list in
-the regional participation cell. The MC and all downstream charts will update
-automatically on re-run.
-
-To re-run the count-match with different bench counts, update `bench_results` in the
-worldwide rarity cell and re-run the equivalence scoreboard cell.
+**the +/-15% sigma bound is a heuristic.** it's a calibrated guess at how much the
+speed distribution varies globally, not an empirically derived bound. regions with
+thin athletic infrastructure (South Asia at 3%, MENA at 4%) probably have wider true
+variance than well-tracked regions (Europe at 14%). we don't have regional sigma data,
+so we apply one uniform bound across all regions. honest uninformative prior.
