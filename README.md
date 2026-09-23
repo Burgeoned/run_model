@@ -6,8 +6,17 @@ This repo answers that question using the same worldwide Monte Carlo methodology
 [bench model](https://github.com/Burgeoned/bench_model). Instead of asking "what feels
 equivalent," we ask: *at what 5K time do the same number of people qualify worldwide?*
 
-The answer is **sub-19:03**. About 9.2 million people globally run faster than that —
-nearly identical to the 9.3 million who can bench 225.
+The answer is **sub-18:27** (men compared with men). About 10.3 million men globally run
+faster than that — nearly identical to the 10.2 million who can bench 225.
+
+> **Correction, 2026-09-23.** This repo originally published **sub-19:03**. Three changes:
+> regional populations had an adult fraction applied twice (halving every runner pool);
+> the bench count (99.6% men) was matched against a mixed-sex runner count; and bench
+> counts now come from `sbd_final`, the portfolio's source of truth, rather than the
+> earlier `bench_world_model` figures. Men against men: **sub-18:27**. Same mixed-sex
+> basis as originally published: **sub-18:03**. The equivalence numbers are now computed
+> in the notebook instead of typed into chart labels, which is how they went stale.
+> See METHODOLOGY.md § count-matching.
 
 ---
 
@@ -40,12 +49,23 @@ Full details → [METHODOLOGY.md](METHODOLOGY.md)
 
 | Bench milestone | Worldwide count | Running equivalent | Runner count |
 |---|---|---|---|
-| 225 lbs (2 plates) | 9.27M | sub-19:03 | 9.21M |
-| 315 lbs (3 plates) | 1.08M | sub-15:35 | 1.08M |
-| 405 lbs (4 plates) | 0.12M | sub-14:50 | 0.12M |
+| 225 lbs (2 plates) | 10.28M | sub-18:03 | 10.32M |
+| 315 lbs (3 plates) | 1.18M | sub-14:48 | 1.20M |
+| 405 lbs (4 plates) | 0.14M | sub-12:36 | 0.13M |
 
-All counts are median estimates from 100,000 MC trials. Bench counts from
-`bench_world_model` (companion repo). Denominator: 4.1 billion people aged 18–65.
+Men against men (the like-for-like comparison, since barbell bench 225 is ~99.6% male
+in this model):
+
+| Bench milestone | Male count | Running equivalent | Male runner count |
+|---|---|---|---|
+| 225 lbs | 10.22M | **sub-18:27** | 10.25M |
+| 315 lbs | 1.17M | sub-14:57 | 1.16M |
+| 405 lbs | 0.13M | sub-12:45 | 0.13M |
+
+All counts are median estimates from 100,000 MC trials, and are now computed in the
+notebook rather than typed into the chart labels. Bench counts from `bench_world_model`
+(`sbd_final`). Denominator: 4.674 billion people aged 16–70 — the same base the bench
+model uses, so the two sides are comparable.
 
 ---
 

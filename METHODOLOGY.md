@@ -12,16 +12,21 @@ of sustained aerobic output are not the same thing and shouldn't be compared dir
 
 ## the denominator
 
-**4.1 billion people, ages 18-65.**
+**4.674 billion people, ages 16-70.**
 
-source: UN World Population Prospects 2022, 18-65 age band by region. we excluded
-under-18 and over-65 because both strength and running performance decline sharply in
-the elderly tail, and participation rates from every survey we used are reported for
-working-age adults. including them would dilute both counts in a way that doesn't
-reflect who actually lifts or runs.
+source: UN World Population Prospects 2024, 16-70 age band by region -- the same base
+`bench_model` and `sbd_final` use, so bench counts and run counts are directly comparable.
+we exclude under-16 and over-70 because both strength and running performance decline
+sharply in the elderly tail, and participation rates from every survey we used are
+reported for working-age adults.
 
-this is not world population (~8.1B). it's the training-age slice. when you see
-"1 in 443 people" in the results, that denominator is 4.1B, not 8.1B.
+this is not world population (~8.1B). it's the training-age slice.
+
+> **Correction, 2026-09-23.** this said 4.1B (18-65), and the regional table applied an
+> adult fraction to populations that were *already* 16-70 figures taken from
+> `bench_model` (north america: 210M x 0.53 = 111M). the result was a runner pool roughly
+> half what it should be, and every count in this notebook was understated. the region
+> populations below are now `bench_model`'s verbatim.
 
 ---
 
@@ -144,31 +149,27 @@ the rate is modeled as a triangular distribution with a mode (best estimate), a 
 100,000 times per region, so the uncertainty in participation rate propagates all
 the way through to the final count.
 
-| region | pop (M, 18-65) | mode | low | high | source and reasoning |
+| region | pop (M, 16-70) | mode | low | high | source and reasoning |
 |---|---|---|---|---|---|
-| north america | 111 | 12% | 8% | 17% | SFIA 2022: ~27M "core" runners out of ~260M adults (~10%). running USA 2022: ~13M road race finishers (~5% of adults in formal events). informal 5K runners roughly 2x race participants. settled on 12%. prior estimate of 18% was "ran at any point" which is too loose. |
-| europe | 252 | 14% | 10% | 19% | Eurobarometer 2022: 13-15% of EU adults run regularly. UK Sport England Active Lives 2022: ~15%. prior estimate of 20% was the high end of surveys that don't separate running from walking. |
-| russia / c. asia | 92 | 8% | 5% | 12% | no clean survey data. blended estimate: real fitness culture in Moscow/St. Petersburg, much lower outside urban areas. central asia (Kazakhstan, Uzbekistan) very low. treated as mid-point between EU urban and rural rates. |
-| east asia | 570 | 11% | 7% | 16% | China Athletics Association: 7M+ race entrants in 2019, up from 400K in 2011 -- genuine running boom in tier-1/2 cities. Japan and South Korea have strong running cultures. but 570M people weighted toward rural China -- the urban running scene is a thin layer. |
-| latin america | 201 | 7% | 4% | 11% | IBGE Brazil 2022 physical activity survey: running/jogging at ~8% of *active* adults, not total population. concentrated in Sao Paulo, Rio, Bogota, Mexico City. drops sharply outside major metros. prior 12% was too high. |
-| middle east / n. africa | 161 | 4% | 2% | 7% | no regional survey. estimated low: women's outdoor running is socially constrained across several countries. extreme heat limits year-round participation. GCC gym culture is real but mostly indoor, not 5K running. |
-| south asia | 562 | 3% | 2% | 6% | WHO SEARO physical activity surveys: regular exercise at 4-6% of south asian adults. running specifically is a fraction of that -- Mumbai Marathon draws 60K+ but that's out of 1.4B people. Pakistan and Bangladesh lower. prior 9% was wrong. 3% might still be generous. |
-| SE asia | 275 | 6% | 4% | 10% | Singapore and Malaysia have real running cultures (SCSM, Penang Bridge Marathon) but small populations. Indonesia, Philippines, Vietnam drag the average -- running is growing but from a very low base. |
-| sub-saharan africa | 268 | 3% | 2% | 5% | the elite distance running reputation (Kenya, Ethiopia) does not reflect general population fitness running. most running in the region is transport or work, not timed 5Ks. urban fitness culture emerging in Nairobi, Lagos, Johannesburg -- still a tiny fraction of 610M people. |
-| oceania | 11 | 16% | 12% | 21% | Running Australia surveys: regular participation at 15-18%. Parkrun is structurally embedded here -- events sell out, it's culturally normal. genuine outlier region. |
+| north america | 210 | 12% | 8% | 17% | SFIA 2022: ~27M "core" runners out of ~260M adults (~10%). running USA 2022: ~13M road race finishers (~5% of adults in formal events). informal 5K runners roughly 2x race participants. settled on 12%. prior estimate of 18% was "ran at any point" which is too loose. |
+| europe | 450 | 14% | 10% | 19% | Eurobarometer 2022: 13-15% of EU adults run regularly. UK Sport England Active Lives 2022: ~15%. prior estimate of 20% was the high end of surveys that don't separate running from walking. |
+| russia / c. asia | 165 | 8% | 5% | 12% | no clean survey data. blended estimate: real fitness culture in Moscow/St. Petersburg, much lower outside urban areas. central asia (Kazakhstan, Uzbekistan) very low. treated as mid-point between EU urban and rural rates. |
+| east asia | 950 | 11% | 7% | 16% | China Athletics Association: 7M+ race entrants in 2019, up from 400K in 2011 -- genuine running boom in tier-1/2 cities. Japan and South Korea have strong running cultures. but 570M people weighted toward rural China -- the urban running scene is a thin layer. |
+| latin america | 380 | 7% | 4% | 11% | IBGE Brazil 2022 physical activity survey: running/jogging at ~8% of *active* adults, not total population. concentrated in Sao Paulo, Rio, Bogota, Mexico City. drops sharply outside major metros. prior 12% was too high. |
+| middle east / n. africa | 310 | 4% | 2% | 7% | no regional survey. estimated low: women's outdoor running is socially constrained across several countries. extreme heat limits year-round participation. GCC gym culture is real but mostly indoor, not 5K running. |
+| south asia | 1080 | 3% | 2% | 6% | WHO SEARO physical activity surveys: regular exercise at 4-6% of south asian adults. running specifically is a fraction of that -- Mumbai Marathon draws 60K+ but that's out of 1.4B people. Pakistan and Bangladesh lower. prior 9% was wrong. 3% might still be generous. |
+| SE asia | 500 | 6% | 4% | 10% | Singapore and Malaysia have real running cultures (SCSM, Penang Bridge Marathon) but small populations. Indonesia, Philippines, Vietnam drag the average -- running is growing but from a very low base. |
+| sub-saharan africa | 610 | 3% | 2% | 5% | the elite distance running reputation (Kenya, Ethiopia) does not reflect general population fitness running. most running in the region is transport or work, not timed 5Ks. urban fitness culture emerging in Nairobi, Lagos, Johannesburg -- still a tiny fraction of 610M people. |
+| oceania | 19 | 16% | 12% | 21% | Running Australia surveys: regular participation at 15-18%. Parkrun is structurally embedded here -- events sell out, it's culturally normal. genuine outlier region. |
 
-**total point estimate: ~164M regular runners worldwide** (sum of pop x mode rate).
+**total point estimate: ~329M regular runners worldwide** (sum of pop x mode rate).
 
-the MC gives a range around this. the 2.5th-97.5th percentile of the 100k simulations
-spans roughly 110M-230M, reflecting the real uncertainty in participation rates.
+the MC gives a range around this, reflecting the real uncertainty in participation rates.
 
-**coverage note:** these 10 regions cover 2,503M of the 4.1B denominator (61%).
-the uncovered 1.6B is mostly low-participation regions (central africa, island
-nations, parts of central asia) where we'd expect sub-3% running rates. we don't
-scale up to fill the gap because the data doesn't support it. running counts are
-therefore slightly conservative relative to bench counts. the milestone ordering
-is robust -- bench 225 sits between sub-25 and sub-20 regardless of any reasonable
-correction to the uncovered population.
+**coverage note:** these 10 regions sum to 4,674M -- the whole 16-70 denominator.
+an earlier version of this section reported that they covered only 2,503M of a
+4.1B denominator (61%) and explained the gap as uncovered low-participation
+regions. that gap was not real: it was the double-applied adult fraction.
 
 ---
 
@@ -229,13 +230,17 @@ the run model doesn't need to -- the difference between "goes to the gym" and
 bench. that fraction is modeled per region in the bench model. trying to replicate
 that here would be error-prone and would just be copying code.
 
-counts used in this notebook (bench_world_model.ipynb MC output, 100k trials):
+counts used in this notebook (`sbd_final` MC output, 100k trials, updated 2026-09-23):
 
 | milestone | total | male | female | 95% CI |
 |---|---|---|---|---|
-| 225 lbs | 9.27M | 9.22M | 0.035M | 5.4-13.8M |
-| 315 lbs | 1.08M | 1.075M | 0.001M | 0.33-2.42M |
-| 405 lbs | 0.12M | 0.123M | <0.001M | 0.02-0.44M |
+| 225 lbs | 10.28M | 10.22M | 0.04M | 6.10-15.20M |
+| 315 lbs | 1.18M | 1.174M | 0.001M | 0.37-2.65M |
+| 405 lbs | 0.135M | 0.134M | <0.001M | 0.02-0.50M |
+
+this repo shipped in Aug 2026 quoting `bench_world_model`'s earlier figures
+(9.27M / 1.08M / 0.12M). `sbd_final` re-adjusted bench after that and is the portfolio's
+source of truth.
 
 **why female bench 225 is 0.035M (not 3-4M):** two effects compound. female median
 bench is ~83 lbs (NA) vs 163 lbs for men. and only ~20-32% of female resistance
@@ -250,35 +255,44 @@ numbers above. if you rebuild equivalence figures, use sbd_final.
 
 ---
 
-## count-matching -- how we found sub-19:03
+## count-matching -- how we find the equivalent time
 
-with bench counts established, we scan run thresholds in 0.05-minute (3-second) steps
-from 14:00 to 25:00 and find the time where the worldwide runner count is closest to
-the bench count.
+with bench counts established, we scan run thresholds in 0.05-minute (3-second) steps and
+take the time whose worldwide runner count is closest to the bench count. the scan runs
+inside the notebook and the chart labels read from its output.
 
-```python
-thresholds = np.arange(14.0, 25.0, 0.05)
-for T in thresholds:
-    pm = norm.cdf((log(T) - log(mmed_s)) / m_sig_s)
-    pf = norm.cdf((log(T) - log(fmed_s)) / f_sig_s)
-    runner_count = median((male_cnt * pm + female_cnt * pf).sum(axis=1) / 1e6)
-    # find T where runner_count is closest to bench_results[225]['med']
+> **Correction, 2026-09-23.** these numbers were previously hardcoded into the chart
+> labels, and they went stale when the population base was fixed. they are now computed.
+> the published figure was sub-19:03. with corrected populations and `sbd_final` bench
+> counts it is sub-18:03 on the same (mixed-sex) basis, and sub-18:27 matching men to men.
+
+**two versions, because the two sides are not the same population.** the bench 225 count is
+10.28M of which 10.22M are men -- barbell bench is a mostly-male movement and the bench model
+says so. matching that against a runner count that includes women compares unlike things.
+
+```
+mixed-sex (as originally published):
+  bench 225 = 10.28M  -->  sub-18:03 = 10.32M
+  bench 315 =  1.18M  -->  sub-14:48 =  1.20M
+  bench 405 =  0.14M  -->  sub-12:36 =  0.13M
+
+men vs men (the like-for-like comparison):
+  bench 225 = 10.22M  -->  sub-18:27 = 10.25M
+  bench 315 =  1.17M  -->  sub-14:57 =  1.16M
+  bench 405 =  0.13M  -->  sub-12:45 =  0.13M
 ```
 
-we precompute the full scan and take the argmin of abs(count - target). 3-second
-resolution is fine -- the count function is smooth and the difference between 19:00
-and 19:03 is well within the MC uncertainty range anyway.
+bench counts are `sbd_final`'s (Jul 2026), not the `bench_world_model` figures this repo
+shipped with (9.27M / 1.08M / 0.12M). CLAUDE.md §2 makes `sbd_final` the source of truth
+for lift counts, and it predicted this direction: higher bench counts push the matched run
+times slower.
 
-results:
-```
-bench 225 = 9.27M  -->  sub-19:03 (19.05 min) = 9.21M
-bench 315 = 1.08M  -->  sub-15:35 (15.58 min)
-bench 405 = 0.12M  -->  sub-14:50 (14.83 min)
-```
+the mixed-sex version is faster because the model puts ~1.5% of female regular runners
+under 19 minutes, which adds over a million women to the runner side of the comparison
+while the bench side stays male. that female tail is the softest input in the model.
 
-**why not invert analytically:** the MC structure means each simulation has different
-parameters, so there's no clean closed-form inverse. the scan is faster to implement
-and produces an exact result.
+**why not invert analytically:** each MC simulation has different parameters, so there's no
+clean closed-form inverse. the scan is exact and cheap.
 
 ---
 
@@ -321,8 +335,8 @@ the casual-vs-competitive comparison is not perfectly symmetric at the low end.
 Parkrun per-capita participation rates in the world. the global median we use (26:30
 male) is probably slightly slower than the true global casual runner median, because
 Parkrun over-represents regions where running culture is strongest. this means we
-probably overstate how rare fast times are globally. the direction of bias makes our
-sub-19:03 finding conservative -- the true equivalent might be slightly faster.
+probably overstate how rare fast times are globally. the direction of bias makes the
+equivalence conservative -- the true equivalent might be slightly faster still.
 
 **log-normal fits break down at the extreme tails.** at bench 405+ or sub-17 5K,
 EVT distributions (Frechet or Weibull) would be more accurate. we don't have raw
