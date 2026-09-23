@@ -291,6 +291,26 @@ the mixed-sex version is faster because the model puts ~1.5% of female regular r
 under 19 minutes, which adds over a million women to the runner side of the comparison
 while the bench side stays male. that female tail is the softest input in the model.
 
+### isolating sex entirely
+
+matching women against women has no answer at all:
+
+| bench | mixed-sex | men vs men | women vs women |
+|---|---|---|---|
+| 225 | sub-18:03 (10.32M) | sub-18:27 (10.25M) | **no equivalent** |
+| 315 | sub-14:48 (1.20M) | sub-14:57 (1.16M) | **no equivalent** |
+| 405 | sub-12:36 (0.13M) | sub-12:45 (0.13M) | **no equivalent** |
+
+bench 225 is ~256x more common among men than women in the bench model -- female median
+bench is ~83 lb, and only 20-32% of female resistance trainers barbell bench at all. the
+count to match is ~0.04M, and the 5K time that rare among female runners lands below the
+women's world record (14:05). so for women there is no 5K time as rare as a 225 bench.
+
+that is a statement about *this pair of milestones*, not about women: 225 lb is an
+arbitrary plate count, and it sits in a completely different part of the female
+distribution. the honest fix is to pick sex-appropriate milestones (`sbd_final` uses
+135 / 225 / 315 for women), not to quote a cross-sex equivalence.
+
 **why not invert analytically:** each MC simulation has different parameters, so there's no
 clean closed-form inverse. the scan is exact and cheap.
 
